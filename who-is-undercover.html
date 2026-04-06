@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>谁是卧底 - 派对游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 480px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        /* 步骤指示器 */
+        .steps {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            gap: 10px;
+        }
+
+        .step {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #999;
+            transition: all 0.3s;
+        }
+
+        .step.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .step.completed {
+            background: #4caf50;
+            color: white;
+        }
+
+        /* 页面 */
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 表单元素 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-hint {
+            font-size: 12px;
+            color: #999;
+            margin-top: 6px;
+        }
+
+        /* 按钮 */
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 12px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e8e8e8;
+        }
+
+        .btn-danger {
+            background: #ff5252;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ff1744;
+        }
+
+        /* 卡片 */
+        .card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            padding: 40px 30px;
+            text-align: center;
+            color: white;
+            margin: 20px 0;
+            position: relative;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .card.hidden {
+            background: linear-gradient(135deg, #5a5a5a 0%, #3a3a3a 100%);
+        }
+
+        .card.hidden::before {
+            content: "?";
+            font-size: 80px;
+            opacity: 0.3;
+        }
+
+        .card-number {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .card-role {
+            font-size: 14px;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+
+        .card-word {
+            font-size: 42px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .card-hint {
+            font-size: 14px;
+            opacity: 0.8;
+            margin-top: 15px;
+        }
+
+        /* 玩家列表 */
+        .player-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+            justify-content: center;
+        }
+
+        .player-tag {
+            background: #f0f0f0;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .player-tag.viewed {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .player-tag.current {
+            background: #e3f2fd;
+            color: #1976d2;
+            border: 2px solid #1976d2;
+        }
+
+        /* 结果展示 */
+        .result-item {
+            background: #f8f8f8;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .result-item.undercover {
+            background: #ffebee;
+            border: 2px solid #ef5350;
+        }
+
+        .result-word {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        /* 词库 */
+        .word-preset {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .word-preset-item {
+            background: #f5f5f5;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            padding: 12px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .word-preset-item:hover {
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+
+        .word-preset-item .word1 {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .word-preset-item .word2 {
+            font-size: 12px;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        /* 提示信息 */
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 16px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .warning-box {
+            background: #fff3e0;
+            border-left: 4px solid #ff9800;
+            padding: 16px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        /* 动画 */
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .pulse {
+            animation: pulse 1s infinite;
+        }
+
+        /* 响应式 */
+        @media (max-width: 480px) {
+            .container {
+                border-radius: 0;
+                min-height: 100vh;
+            }
+            
+            body {
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎭 谁是卧底</h1>
+            <p>找出隐藏在你们中的卧底！</p>
+        </div>
+        
+        <div class="content">
+            <!-- 步骤指示器 -->
+            <div class="steps">
+                <div class="step active" id="step1">1</div>
+                <div class="step" id="step2">2</div>
+                <div class="step" id="step3">3</div>
+                <div class="step" id="step4">4</div>
+            </div>
+
+            <!-- 第1步：设置游戏 -->
+            <div class="page active" id="page1">
+                <!-- 隐藏的词输入框 -->
+                <input type="hidden" id="normalWord" value="">
+                <input type="hidden" id="undercoverWord" value="">
+
+                <div class="form-group">
+                    <label>玩家人数</label>
+                    <input type="number" id="playerCount" min="3" max="20" value="5">
+                </div>
+
+                <div class="form-group">
+                    <label>卧底人数</label>
+                    <input type="number" id="undercoverCount" min="1" max="5" value="1">
+                </div>
+
+                <div class="info-box" style="margin-top: 20px;">
+                    💡 点击"随机选词"系统会从100组词中随机选择一对相似词<br>
+                    <span id="selectedWords" style="color: #667eea; font-weight: bold;"></span>
+                </div>
+
+                <button class="btn btn-secondary" onclick="randomSelectWords()">
+                    🎲 随机选词
+                </button>
+
+                <button class="btn btn-primary" onclick="startGame()">
+                    开始游戏 🎮
+                </button>
+            </div>
+
+            <!-- 第2步：分发词语 -->
+            <div class="page" id="page2">
+                <div class="info-box">
+                    👆 点击下方卡片查看你的词语，看完后点击隐藏，然后传给下一位玩家
+                </div>
+
+                <div class="player-list" id="playerList"></div>
+
+                <div class="card hidden" id="wordCard" onclick="toggleCard()">
+                    <div class="card-number" id="cardNumber">玩家 1</div>
+                    <div class="card-role" id="cardRole"></div>
+                    <div class="card-word" id="cardWord">?</div>
+                    <div class="card-hint" id="cardHint">点击查看</div>
+                </div>
+
+                <button class="btn btn-primary" id="nextPlayerBtn" onclick="nextPlayer()" disabled>
+                    已查看，传给下一位 →
+                </button>
+                
+                <button class="btn btn-secondary" onclick="resetGame()">
+                    重新开始
+                </button>
+            </div>
+
+            <!-- 第3步：游戏进行 -->
+            <div class="page" id="page3">
+                <div class="warning-box">
+                    🎤 所有人轮流描述自己的词语，卧底要隐藏身份，其他人要找出卧底！
+                </div>
+
+                <div class="player-list" id="gamePlayerList"></div>
+
+                <div style="text-align: center; margin: 30px 0;">
+                    <p style="font-size: 18px; margin-bottom: 20px;">游戏进行中...</p>
+                    <p style="color: #666; font-size: 14px;">讨论结束后，投票选出最可疑的人</p>
+                </div>
+
+                <button class="btn btn-primary" onclick="showResults()">
+                    游戏结束，查看结果 👀
+                </button>
+            </div>
+
+            <!-- 第4步：游戏结果 -->
+            <div class="page" id="page4">
+                <h3 style="text-align: center; margin-bottom: 20px;">🎉 游戏结果</h3>
+                
+                <div id="resultsList"></div>
+
+                <!-- 游戏记录已隐藏 -->
+
+                <button class="btn btn-primary" onclick="resetGame()" style="margin-top: 20px;">
+                    再玩一局 🔄
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏状态
+        let gameState = {
+            normalWord: '',
+            undercoverWord: '',
+            playerCount: 5,
+            undercoverCount: 1,
+            players: [],
+            currentPlayer: 0,
+            cardRevealed: false
+        };
+
+        // 最近使用的词（最多保存20个）
+        let recentlyUsedWords = [];
+
+        // 词库 - 100组词，按类型分类
+        const wordPresets = [
+            // 食物类 (15组)
+            { word1: '饺子', word2: '包子' },
+            { word1: '面条', word2: '米粉' },
+            { word1: '汉堡', word2: '三明治' },
+            { word1: '蛋糕', word2: '面包' },
+            { word1: '火锅', word2: '烧烤' },
+            { word1: '豆浆', word2: '豆腐脑' },
+            { word1: '煎饼', word2: '手抓饼' },
+            { word1: '寿司', word2: '饭团' },
+            { word1: '披萨', word2: '馅饼' },
+            { word1: '烤鸭', word2: '烤鸡' },
+            { word1: '粽子', word2: '汤圆' },
+            { word1: '油条', word2: '麻花' },
+            { word1: '香肠', word2: '腊肠' },
+            { word1: '薯片', word2: '薯条' },
+            { word1: '巧克力', word2: '糖果' },
+            // 饮品类 (10组)
+            { word1: '咖啡', word2: '奶茶' },
+            { word1: '可乐', word2: '雪碧' },
+            { word1: '豆浆', word2: '牛奶' },
+            { word1: '啤酒', word2: '白酒' },
+            { word1: '红茶', word2: '绿茶' },
+            { word1: '果汁', word2: '汽水' },
+            { word1: '酸奶', word2: '优格' },
+            { word1: '柠檬水', word2: '蜂蜜水' },
+            { word1: '椰子水', word2: '椰奶' },
+            { word1: '豆浆', word2: '杏仁茶' },
+            // 数码电子 (12组)
+            { word1: '手机', word2: '平板' },
+            { word1: '电脑', word2: '电视' },
+            { word1: '耳机', word2: '音箱' },
+            { word1: '相机', word2: '手机' },
+            { word1: '鼠标', word2: '键盘' },
+            { word1: '显示器', word2: '投影仪' },
+            { word1: '充电宝', word2: '充电器' },
+            { word1: 'U盘', word2: '移动硬盘' },
+            { word1: '路由器', word2: '交换机' },
+            { word1: '智能手表', word2: '手环' },
+            { word1: '无人机', word2: '航模' },
+            { word1: '游戏机', word2: '掌机' },
+            // 交通工具 (10组)
+            { word1: '地铁', word2: '公交' },
+            { word1: '自行车', word2: '电动车' },
+            { word1: '火车', word2: '高铁' },
+            { word1: '飞机', word2: '直升机' },
+            { word1: '轿车', word2: 'SUV' },
+            { word1: '摩托车', word2: '电动车' },
+            { word1: '轮船', word2: '游艇' },
+            { word1: '滑板', word2: '轮滑' },
+            { word1: '出租车', word2: '网约车' },
+            { word1: '地铁', word2: '轻轨' },
+            // 运动类 (12组)
+            { word1: '篮球', word2: '足球' },
+            { word1: '游泳', word2: '潜水' },
+            { word1: '跑步', word2: '竞走' },
+            { word1: '瑜伽', word2: '普拉提' },
+            { word1: '乒乓球', word2: '羽毛球' },
+            { word1: '网球', word2: '壁球' },
+            { word1: '拳击', word2: '散打' },
+            { word1: '滑雪', word2: '滑冰' },
+            { word1: '攀岩', word2: '登山' },
+            { word1: '高尔夫', word2: '台球' },
+            { word1: '跳绳', word2: '踢毽子' },
+            { word1: '太极', word2: '气功' },
+            // 家具用品 (10组)
+            { word1: '桌子', word2: '椅子' },
+            { word1: '被子', word2: '毯子' },
+            { word1: '沙发', word2: '躺椅' },
+            { word1: '衣柜', word2: '书柜' },
+            { word1: '台灯', word2: '落地灯' },
+            { word1: '窗帘', word2: '百叶窗' },
+            { word1: '地毯', word2: '地垫' },
+            { word1: '枕头', word2: '靠垫' },
+            { word1: '镜子', word2: '相框' },
+            { word1: '花瓶', word2: '花盆' },
+            // 日用品 (10组)
+            { word1: '毛巾', word2: '浴巾' },
+            { word1: '牙刷', word2: '牙膏' },
+            { word1: '洗发水', word2: '护发素' },
+            { word1: '肥皂', word2: '沐浴露' },
+            { word1: '纸巾', word2: '湿巾' },
+            { word1: '雨伞', word2: '太阳伞' },
+            { word1: '剪刀', word2: '美工刀' },
+            { word1: '针线', word2: '纽扣' },
+            { word1: '胶带', word2: '胶水' },
+            { word1: '电池', word2: '充电宝' },
+            // 动物类 (10组)
+            { word1: '猫', word2: '狗' },
+            { word1: '老虎', word2: '狮子' },
+            { word1: '企鹅', word2: '海鸥' },
+            { word1: '熊猫', word2: '北极熊' },
+            { word1: '猴子', word2: '猩猩' },
+            { word1: '兔子', word2: '仓鼠' },
+            { word1: '蝴蝶', word2: '蜜蜂' },
+            { word1: '海豚', word2: '鲸鱼' },
+            { word1: '青蛙', word2: '蟾蜍' },
+            { word1: '鸵鸟', word2: '鸸鹋' },
+            // 职业类 (8组)
+            { word1: '医生', word2: '护士' },
+            { word1: '老师', word2: '教授' },
+            { word1: '警察', word2: '保安' },
+            { word1: '律师', word2: '法官' },
+            { word1: '厨师', word2: '面点师' },
+            { word1: '司机', word2: '飞行员' },
+            { word1: '演员', word2: '歌手' },
+            { word1: '作家', word2: '编剧' }
+        ];
+
+        // 获取词的唯一标识（用于判断是否重复）
+        function getWordKey(word1, word2) {
+            // 排序后拼接，确保顺序不影响判断
+            return [word1, word2].sort().join('|');
+        }
+
+        // 随机选词（避免最近20局重复）
+        function randomSelectWords() {
+            // 过滤掉最近使用过的词
+            const availablePresets = wordPresets.filter(preset => {
+                const key = getWordKey(preset.word1, preset.word2);
+                return !recentlyUsedWords.includes(key);
+            });
+            
+            // 如果可用词太少，清空历史记录
+            let presetsToUse = availablePresets;
+            if (availablePresets.length < 10) {
+                recentlyUsedWords = [];
+                presetsToUse = wordPresets;
+            }
+            
+            // 随机选择一个
+            const randomIndex = Math.floor(Math.random() * presetsToUse.length);
+            const preset = presetsToUse[randomIndex];
+            
+            // 记录这个词已被使用
+            const key = getWordKey(preset.word1, preset.word2);
+            recentlyUsedWords.push(key);
+            // 只保留最近20个
+            if (recentlyUsedWords.length > 20) {
+                recentlyUsedWords.shift();
+            }
+            
+            // 随机决定哪个是平民词，哪个是卧底词
+            let normalWord, undercoverWord;
+            if (Math.random() > 0.5) {
+                normalWord = preset.word1;
+                undercoverWord = preset.word2;
+            } else {
+                normalWord = preset.word2;
+                undercoverWord = preset.word1;
+            }
+            document.getElementById('normalWord').value = normalWord;
+            document.getElementById('undercoverWord').value = undercoverWord;
+            document.getElementById('selectedWords').textContent = `已选择："${normalWord}" vs "${undercoverWord}"（剩余${presetsToUse.length - 1}组可用）`;
+        }
+
+        // 开始游戏
+        function startGame() {
+            gameState.normalWord = document.getElementById('normalWord').value.trim();
+            gameState.undercoverWord = document.getElementById('undercoverWord').value.trim();
+            gameState.playerCount = parseInt(document.getElementById('playerCount').value);
+            gameState.undercoverCount = parseInt(document.getElementById('undercoverCount').value);
+
+            if (!gameState.normalWord || !gameState.undercoverWord) {
+                alert('请输入两个词语！');
+                return;
+            }
+
+            if (gameState.playerCount < 3) {
+                alert('至少需要3名玩家！');
+                return;
+            }
+
+            if (gameState.undercoverCount >= gameState.playerCount) {
+                alert('卧底人数不能大于或等于总人数！');
+                return;
+            }
+
+            // 生成玩家角色
+            generatePlayers();
+            
+            // 切换到第2步
+            goToStep(2);
+            
+            // 初始化玩家列表
+            initPlayerList();
+            
+            // 重置卡片
+            resetCard();
+        }
+
+        // 生成玩家角色
+        function generatePlayers() {
+            gameState.players = [];
+            
+            // 创建卧底
+            for (let i = 0; i < gameState.undercoverCount; i++) {
+                gameState.players.push({
+                    id: i + 1,
+                    role: 'undercover',
+                    word: gameState.undercoverWord,
+                    viewed: false
+                });
+            }
+            
+            // 创建平民
+            for (let i = gameState.undercoverCount; i < gameState.playerCount; i++) {
+                gameState.players.push({
+                    id: i + 1,
+                    role: 'normal',
+                    word: gameState.normalWord,
+                    viewed: false
+                });
+            }
+            
+            // 打乱顺序
+            gameState.players.sort(() => Math.random() - 0.5);
+            
+            // 重新分配ID
+            gameState.players.forEach((player, index) => {
+                player.id = index + 1;
+            });
+            
+            gameState.currentPlayer = 0;
+        }
+
+        // 初始化玩家列表
+        function initPlayerList() {
+            const list = document.getElementById('playerList');
+            list.innerHTML = '';
+            
+            gameState.players.forEach(player => {
+                const tag = document.createElement('div');
+                tag.className = 'player-tag';
+                tag.id = `player-${player.id}`;
+                tag.innerHTML = `玩家 ${player.id}`;
+                list.appendChild(tag);
+            });
+            
+            updateCurrentPlayer();
+        }
+
+        // 更新当前玩家显示
+        function updateCurrentPlayer() {
+            document.querySelectorAll('.player-tag').forEach((tag, index) => {
+                tag.classList.remove('current', 'viewed');
+                if (index < gameState.currentPlayer) {
+                    tag.classList.add('viewed');
+                    tag.innerHTML = `玩家 ${index + 1} ✓`;
+                } else if (index === gameState.currentPlayer) {
+                    tag.classList.add('current');
+                }
+            });
+        }
+
+        // 切换卡片显示
+        function toggleCard() {
+            const card = document.getElementById('wordCard');
+            const player = gameState.players[gameState.currentPlayer];
+            
+            if (!gameState.cardRevealed) {
+                // 显示词语
+                card.classList.remove('hidden');
+                document.getElementById('cardNumber').textContent = `玩家 ${player.id}`;
+                document.getElementById('cardRole').textContent = player.role === 'undercover' ? '你是卧底 🤫' : '你是平民 😊';
+                document.getElementById('cardWord').textContent = player.word;
+                document.getElementById('cardHint').textContent = player.role === 'undercover' ? '隐藏好你的身份！' : '找出卧底！';
+                document.getElementById('nextPlayerBtn').disabled = false;
+                gameState.cardRevealed = true;
+                
+                // 标记为已查看
+                player.viewed = true;
+            } else {
+                // 隐藏词语
+                resetCard();
+            }
+        }
+
+        // 重置卡片
+        function resetCard() {
+            const card = document.getElementById('wordCard');
+            card.classList.add('hidden');
+            document.getElementById('cardNumber').textContent = `玩家 ${gameState.players[gameState.currentPlayer]?.id || 1}`;
+            document.getElementById('cardRole').textContent = '';
+            document.getElementById('cardWord').textContent = '?';
+            document.getElementById('cardHint').textContent = '点击查看';
+            document.getElementById('nextPlayerBtn').disabled = true;
+            gameState.cardRevealed = false;
+        }
+
+        // 下一位玩家
+        function nextPlayer() {
+            gameState.currentPlayer++;
+            
+            if (gameState.currentPlayer >= gameState.playerCount) {
+                // 所有玩家都看完了，进入游戏
+                goToStep(3);
+                initGamePlayerList();
+            } else {
+                updateCurrentPlayer();
+                resetCard();
+            }
+        }
+
+        // 初始化游戏玩家列表
+        function initGamePlayerList() {
+            const list = document.getElementById('gamePlayerList');
+            list.innerHTML = '';
+            
+            gameState.players.forEach(player => {
+                const tag = document.createElement('div');
+                tag.className = 'player-tag';
+                tag.textContent = `玩家 ${player.id}`;
+                list.appendChild(tag);
+            });
+        }
+
+        // 显示结果
+        function showResults() {
+            goToStep(4);
+            
+            const list = document.getElementById('resultsList');
+            list.innerHTML = '';
+            
+            gameState.players.forEach(player => {
+                const item = document.createElement('div');
+                item.className = `result-item ${player.role}`;
+                item.innerHTML = `
+                    <div>
+                        <strong>玩家 ${player.id}</strong>
+                        <span style="margin-left: 10px; color: ${player.role === 'undercover' ? '#ef5350' : '#4caf50'};">
+                            ${player.role === 'undercover' ? '👤 卧底' : '👥 平民'}
+                        </span>
+                    </div>
+                    <div class="result-word">${player.word}</div>
+                `;
+                list.appendChild(item);
+            });
+            
+            // 卧底词和平民词已隐藏
+        }
+
+        // 重置游戏
+        function resetGame() {
+            gameState = {
+                normalWord: '',
+                undercoverWord: '',
+                playerCount: 5,
+                undercoverCount: 1,
+                players: [],
+                currentPlayer: 0,
+                cardRevealed: false
+            };
+            goToStep(1);
+        }
+
+        // 切换步骤
+        function goToStep(step) {
+            // 更新步骤指示器
+            for (let i = 1; i <= 4; i++) {
+                const stepEl = document.getElementById(`step${i}`);
+                const pageEl = document.getElementById(`page${i}`);
+                
+                if (i < step) {
+                    stepEl.className = 'step completed';
+                    stepEl.innerHTML = '✓';
+                } else if (i === step) {
+                    stepEl.className = 'step active';
+                    stepEl.innerHTML = i;
+                    pageEl.classList.add('active');
+                } else {
+                    stepEl.className = 'step';
+                    stepEl.innerHTML = i;
+                    pageEl.classList.remove('active');
+                }
+                
+                if (i !== step) {
+                    pageEl.classList.remove('active');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
